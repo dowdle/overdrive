@@ -6,6 +6,10 @@ One cartridge for the **Atari Jaguar** with a menu, three new games, and a launc
 
 **Status: version 1.0.1. It runs on a real Jaguar with a GameDrive (firmware 1.15; about ten games from the card tried so far, also a patched one) and on a MiSTer.**
 
+[![Demo video of OverDrive, 3 minutes 24 seconds](docs/img/demo-video.jpg)](https://www.youtube.com/watch?v=qXMXomBpBqo)
+
+The [demo video on YouTube](https://www.youtube.com/watch?v=qXMXomBpBqo) shows it all in 3 minutes and 24 seconds.
+
 - **JagSwarm**, a space shooter with waves, bosses, power-ups, and a captured ship to win back
 - **JagJongg**, mahjongg solitaire with 71 boards ([its own page](https://github.com/dowdle/jagjongg))
 - **JagJongg: Four Winds**, mahjong for four against three computer players, with lessons for beginners
