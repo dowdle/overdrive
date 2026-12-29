@@ -37,7 +37,7 @@ enum { P_RAPID = 1, P_SPREAD, P_SHIELD, P_SHIP };                              /
 #define IS_BOSS(wave) (((wave) & 3) == 1 && (wave) > 1)                         /* 5, 9, 13 ... */
 #define BOSS_DYING 130
 struct boss { int hp, full, x, y, t, phase, dip, flash, dying, fire_at, send_at; };       /* there while hp or dying */
-struct thing { int x, y, dx, dy, on; };
+struct thing { int x, y, dx, dy, on; };                                        /* on of a shot: 1 + its angle in sixteenths of a turn, + 16 from the double */
 struct game {
     struct bug bug[BUGS];
     int score, high, wave, lives, over;           /* lives: with the one that flies; over: fields since the end, 0 = playing */

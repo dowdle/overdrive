@@ -13,7 +13,7 @@ PATCHES = {
     'Attack': [(0x201A, '610000064EF8', T(2))], 'Bubsy': [(0x2072, '46C04EF84000', T(3))], 'Evolution': [(0x2072, '46C04EF84000', T(12))],
     'Fever': [(0x235C, '49F9009AC988', T(4))], 'I-War': [(0x2070, '46C04EF87000', T(5))], 'Missile': [(0x207C, '66F24EF86000', T(6))],
     'Theme': [(0x218E, '504F4EF84000', T(7))], 'Zool': [(0x20C0, '41F90003A300', T(8))], 'Zoop': [(0x62C4, '70FF51C8FFFE', T(9))],
-    'Super Burnout': 'every jsr $8000' }
+    'Super Burnout': 'every jsr $8000', 'Atari Karts': [(0x428E, '70094A9067FC', T(11))], 'Hyper': [(0x21F0, '41F90080228A', T(15))] }
 def changes(name, raw):
     p = PATCHES[name]
     if isinstance(p, str): p = [(m.start(), '4EB900008000', '4EB9%08X' % (0xDFD000 + 40)) for m in re.finditer(rb'\x4e\xb9\x00\x00\x80\x00', raw) if not m.start() & 1]

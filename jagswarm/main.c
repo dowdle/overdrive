@@ -93,39 +93,40 @@ static void new_stars(void)
 extern const uint32_t snd_shot[], snd_hit[], snd_kill[], snd_boom[], snd_beam[], snd_taken[], snd_free[], snd_double[], snd_dive[], snd_wave[], snd_life[], snd_over[], snd_prize[], snd_perfect[], snd_power[], snd_shield[], snd_alarm[];
 static void sfx(int voice, const uint32_t *s, uint32_t length_, uint32_t vol)
 {
-    jc_gpu_call(JC_GPU_sfx, (uint32_t)voice, (uint32_t)s, length_, 0x10000u, vol);
+    jc_gpu_call(JC_GPU_sfx, (uint32_t)voice, (uint32_t)s, length_, 0x10000u, vol * 9u >> 4);          /* a little over half: too loud for a television before */
 }
+/* The tunes are square waves and sound far louder than their number says: they stay near the music. */
 static void sounds(int e)
 {
     static int beam_at, kill_voice;
-    if (e & E_SHOT) sfx(0, snd_shot, LEN_SHOT, 70);
-    if (e & E_KILL) sfx(1 + (kill_voice ^= 1), snd_kill, LEN_KILL, 130);
-    else if (e & E_HIT) sfx(1, snd_hit, LEN_HIT, 120);
-    if (e & E_DIVE) sfx(3, snd_dive, LEN_DIVE, 60);
+    if (e & E_SHOT) sfx(0, snd_shot, LEN_SHOT, 60);
+    if (e & E_KILL) sfx(1 + (kill_voice ^= 1), snd_kill, LEN_KILL, 85);
+    else if (e & E_HIT) sfx(1, snd_hit, LEN_HIT, 70);
+    if (e & E_DIVE) sfx(3, snd_dive, LEN_DIVE, 45);
     if (e & E_BEAM) {
         if (beam_at-- <= 0) {
-            sfx(4, snd_beam, LEN_BEAM, 90);
+            sfx(4, snd_beam, LEN_BEAM, 55);
             beam_at = LEN_BEAM * 60 / 22050 - 1;
         }
     } else
         beam_at = 0;
-    if (e & E_TAKEN) sfx(5, snd_taken, LEN_TAKEN, 160);
-    if (e & E_FREE) sfx(5, snd_free, LEN_FREE, 160);
-    if (e & E_DOUBLE) sfx(5, snd_double, LEN_DOUBLE, 170);
-    if (e & (E_DEAD | E_LOST)) sfx(5, snd_boom, LEN_BOOM, 190);
-    if (e & E_POWER) sfx(4, snd_power, LEN_POWER, 170);
-    if (e & E_SHIELD) sfx(4, snd_shield, LEN_SHIELD, 170);
-    if (e & E_BOOM) sfx(3, snd_boom, LEN_BOOM, 140);
-    if (e & E_BOSS) sfx(4, snd_perfect, LEN_PERFECT, 180);
-    if (e & E_WAVE && IS_BOSS(g.wave)) sfx(5, snd_alarm, LEN_ALARM, 150);
-    else if (e & E_WAVE) sfx(5, snd_wave, LEN_WAVE, 140);
-    if (e & E_PRIZE) sfx(4, snd_prize, LEN_PRIZE, 160);
-    if (e & E_PERFECT) sfx(4, snd_perfect, LEN_PERFECT, 180);
-    if (e & E_LIFE) sfx(5, snd_life, LEN_LIFE, 160);
-    if (e & E_OVER) sfx(5, snd_over, LEN_OVER, 160);
+    if (e & E_TAKEN) sfx(5, snd_taken, LEN_TAKEN, 65);
+    if (e & E_FREE) sfx(5, snd_free, LEN_FREE, 65);
+    if (e & E_DOUBLE) sfx(5, snd_double, LEN_DOUBLE, 65);
+    if (e & (E_DEAD | E_LOST)) sfx(5, snd_boom, LEN_BOOM, 105);
+    if (e & E_POWER) sfx(4, snd_power, LEN_POWER, 65);
+    if (e & E_SHIELD) sfx(4, snd_shield, LEN_SHIELD, 75);
+    if (e & E_BOOM) sfx(3, snd_boom, LEN_BOOM, 80);
+    if (e & E_BOSS) sfx(4, snd_perfect, LEN_PERFECT, 62);
+    if (e & E_WAVE && IS_BOSS(g.wave)) sfx(5, snd_alarm, LEN_ALARM, 60);
+    else if (e & E_WAVE) sfx(5, snd_wave, LEN_WAVE, 52);
+    if (e & E_PRIZE) sfx(4, snd_prize, LEN_PRIZE, 60);
+    if (e & E_PERFECT) sfx(4, snd_perfect, LEN_PERFECT, 62);
+    if (e & E_LIFE) sfx(5, snd_life, LEN_LIFE, 65);
+    if (e & E_OVER) sfx(5, snd_over, LEN_OVER, 62);
 }
 
-#define MUSIC_VOL 80                  /* 256 = as written: it stays behind the effects */
+#define MUSIC_VOL 45                  /* 256 = as written: it stays behind the effects */
 static int music_on = 1;
 #define SAVE_FILE "/JAGSWARM.SAV"
 #define SAVE_ID 0x5301u               /* another number when the meaning changes */
@@ -190,7 +191,7 @@ static void show(int playing)
         for (i = 0; i < BUGS; i++)
             none();
     for (i = 0; i < SHOTS; i++)
-        if (playing && g.shot[i].on) add(F_SHOT, g.shot[i].x, g.shot[i].y); else none();
+        if (playing && g.shot[i].on) add(F_SHOT + ((g.shot[i].on - 1) & 15), g.shot[i].x, g.shot[i].y); else none();
     for (i = 0; i < ENEMY_SHOTS; i++)
         if (playing && g.bomb[i].on) add(F_ENEMY_SHOT, g.bomb[i].x, g.bomb[i].y); else none();
     if (playing && g.capsule)

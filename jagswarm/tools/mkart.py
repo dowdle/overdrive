@@ -164,7 +164,7 @@ def theme(name):
     names = {'BUG': 0, 'SPIN': len(pics), 'CAPTIVE': len(pics) + 16}
     pics += [turned(drawing(t, t.SHIP[0], how), d) for how in ({}, t.CAPTIVE) for d in range(16)]
     names['SHIP'] = len(pics); pics += [drawing(t, a) for a in t.SHIP]
-    names['SHOT'] = len(pics); pics += [drawing(t, t.SHOT)]
+    names['SHOT'] = len(pics); pics += [turned(drawing(t, t.SHOT), k) for k in range(16)]
     names['ENEMY_SHOT'] = len(pics); pics += [drawing(t, t.ENEMY_SHOT)]
     names['BOLT'] = len(pics); pics += [turned(drawing(t, t.SHOT), 4)]
     names['BLAST'] = len(pics); pics += [blast(i, [t.COLOURS[c] for c in 'YORW']) for i in range(6)]

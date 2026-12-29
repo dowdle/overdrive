@@ -258,8 +258,8 @@ static void show(void)
     shown = chosen;
     snowing = !plain;
 }
-static void sfx(const uint32_t *s, uint32_t len, uint32_t step, uint32_t vol) { jc_gpu_call(JC_GPU_sfx, 4u, (uint32_t)s, len, step, vol); }
-static void music(void) { jc_gpu_call(JC_GPU_music, music_on ? JC_DRAM_song : 0u, 90u); }
+static void sfx(const uint32_t *s, uint32_t len, uint32_t step, uint32_t vol) { jc_gpu_call(JC_GPU_sfx, 4u, (uint32_t)s, len, step, vol * 9u >> 4); }          /* a little over half: a real one was too loud for a television */
+static void music(void) { jc_gpu_call(JC_GPU_music, music_on ? JC_DRAM_song : 0u, 46u); }
 
 /* The game chosen last, in memory below the programs: still there when a game comes back (for one from the card a sum of
  * its name); anything else there counts as none.

@@ -12,7 +12,10 @@ extern const uint32_t snd_roar[], snd_chime[];
 #define PW_OUT 262
 #define PW_END 280
 int power_t, power_shown;              /* for the tests */
-static void pw_draw(const uint8_t *art, int fw, int fh, int nr, int w, int h, int x, int y)          /* cut at the edges of the screen */
+static void pw_rows(const uint8_t *art, int fw, int fh, int from, int rows, int nr, int w, int h, int x, int y);
+static void pw_draw(const uint8_t *art, int fw, int fh, int nr, int w, int h, int x, int y) { pw_rows(art, fw, fh, 0, fh, nr, w, h, x, y); }
+/* a picture of fw x fh, of which only the lines from `from` on are there, `rows` of them: the same steps as for a whole one, so it fits on that. Cut at the edges of the screen */
+static void pw_rows(const uint8_t *art, int fw, int fh, int from, int rows, int nr, int w, int h, int x, int y)
 {
     static uint32_t room_[11];
     uint32_t *t = (uint32_t *)(((uint32_t)room_ + 3) & ~3u);
@@ -22,8 +25,14 @@ static void pw_draw(const uint8_t *art, int fw, int fh, int nr, int w, int h, in
         return;
     sx = ((uint32_t)fw << 16) / (uint32_t)w;
     sy = ((uint32_t)fh << 16) / (uint32_t)h;
+    while (top < low_ && (int)((uint32_t)top * sy >> 16) < from)
+        top++;
+    while (low_ > top && (int)((uint32_t)(low_ - 1) * sy >> 16) >= from + rows)
+        low_--;
+    if (top >= low_)
+        return;
     t[0] = buffer(back) + (uint32_t)((y + top) * 320 + x + left) * 2u;
-    t[1] = (uint32_t)art + 512u + (uint32_t)(nr * fw * fh) + (((uint32_t)top * sy) >> 16) * (uint32_t)fw + (((uint32_t)left * sx) >> 16);
+    t[1] = (uint32_t)art + 512u + (uint32_t)(nr * fw * rows) + ((((uint32_t)top * sy) >> 16) - (uint32_t)from) * (uint32_t)fw + (((uint32_t)left * sx) >> 16);
     t[2] = (uint32_t)art;
     t[3] = (uint32_t)fw;
     t[4] = (uint32_t)(right - left);
@@ -61,7 +70,7 @@ static void power_show(void)
     }
     power_shown = 0;
     pending = 0;
-    jc_gpu_call(JC_GPU_sfx, 5u, (uint32_t)snd_roar, LEN_ROAR, 0x8000u, 150u);
+    jc_gpu_call(JC_GPU_sfx, 5u, (uint32_t)snd_roar, LEN_ROAR, 0x8000u, 36u);
     start = jc_fields();
     for (;;) {
         idle();
@@ -71,7 +80,7 @@ static void power_show(void)
         far = t < PW_OUT ? 256 : 256 - ease(t - PW_OUT, PW_END - PW_OUT);          /* at the end everything goes away from us */
         if (t >= PW_IN && !chimed) {
             chimed = 1;
-            jc_gpu_call(JC_GPU_sfx, 6u, (uint32_t)snd_chime, LEN_CHIME, 0x8000u, 170u);
+            jc_gpu_call(JC_GPU_sfx, 6u, (uint32_t)snd_chime, LEN_CHIME, 0x8000u, 42u);
         }
         still = t > PW_UP + 24 && t < PW_OUT ? still + 1 : 0;             /* only the cube moves: both pictures have the rest */
         if (still > 2)
@@ -97,6 +106,7 @@ static void power_show(void)
         if (t >= PW_IN) {
             s = (108 * ease(t - PW_IN, 26) >> 8) * far >> 8;
             pw_draw(pw_cube, PW_CUBE, PW_CUBE, (t / 4) % PW_TURNS, s, s, 160 - s / 2, 122 - s / 2);
+            pw_rows((const uint8_t *)PW_TOP_AT, PW_CUBE, PW_CUBE, PW_TOP_Y, PW_TOP_H, (t / 4) % (PW_TURNS * 4), s, s, 160 - s / 2, 122 - s / 2);        /* its upper side turns with it */
         }
         show();
         power_shown++;

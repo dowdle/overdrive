@@ -33,12 +33,13 @@ int beam_open(const struct bug *b)
     return n > BEAM_TALL ? BEAM_TALL : n;
 }
 
-/* The ways in: fields and turn per field (1/256 of an angle), then home to the own place. */
+/* The ways in: fields and turn per field (1/256 of an angle), then home to the own place. They stay above line 116: the ship gets up to 128, nobody
+ * who only arrives may touch it (hosttest.c checks). */
 struct part { int16_t fields, turn; };
 struct way { int16_t x, y, turn; struct part part[3]; };
 static const struct way way[3] = {
-    { 130, -12, 128, { { 34, 0 }, { 40, 700 }, { 14, 0 } } },                  /* from the top, a wide bow */
-    { -12, 190, 64, { { 34, -120 }, { 78, -840 }, { 1, 0 } } },                /* from the side below, a loop */
+    { 130, -12, 128, { { 28, 0 }, { 40, 700 }, { 14, 0 } } },                  /* from the top, a wide bow */
+    { -12, 86, 64, { { 34, -120 }, { 78, -840 }, { 1, 0 } } },                /* from the side, a loop */
     { 60, -12, 128, { { 26, -256 }, { 46, 900 }, { 24, -700 } } } };           /* a snake */
 
 /* The bonus stages: flights across the screen, straight on after the last part until they are gone. */
@@ -47,7 +48,7 @@ static const struct flight flight[5] = {
     { 100, -12, 128, { { 40, 0 }, { 85, 771 }, { 41, -400 } } },               /* down, a loop, out at the side */
     { -12, 50, 64, { { 44, 0 }, { 128, 512 } } },                              /* across with a big loop */
     { 60, -12, 128, { { 20, -600 }, { 40, 600 }, { 40, -600 }, { 40, 600 } } },                      /* a snake */
-    { -12, 172, 40, { { 24, 0 }, { 120, 230 } } },                             /* a bow from below */
+    { -12, 100, 40, { { 24, 0 }, { 120, 230 } } },                             /* a bow from the side */
     { 146, -12, 128, { { 30, 0 }, { 85, 771 }, { 85, -771 } } } };             /* an eight */
 enum { ONE, OTHER, BOTH };                                                     /* from which side */
 static const uint8_t programme[3][5][2] = {
@@ -436,16 +437,17 @@ static void start_dives(void)
     g.next_dive = g.clock + (n < 20 ? 20 : n) + any(40);
 }
 
-static void fire(int x, int y, int dx, int half)                               /* half: 0 the ship, 1 its double */
+static void fire(int x, int y, int a, int half)            /* from the nose of a ship at x, y that points to a (its shot may leave a little askew: a picture is for 16 of 256) */
 {
     int i;
     for (i = 0; i < SHOTS; i++)
         if (!g.shot[i].on) {
-            g.shot[i].on = 1;
-            g.shot[i].x = x;
-            g.shot[i].y = y;
-            g.shot[i].dx = dx;
-            g.shot[i].dy = half;
+            int s = (int16_t)sine[a & 255], c = (int16_t)sine[(a + 64) & 255];
+            g.shot[i].on = 1 + ((a + 8) >> 4 & 15) + half * 16;
+            g.shot[i].x = x + s * 10;
+            g.shot[i].y = y - c * 10;
+            g.shot[i].dx = (int16_t)s * (int16_t)SHOT_SPEED >> 8;
+            g.shot[i].dy = -((int16_t)c * (int16_t)SHOT_SPEED >> 8);
             g.events |= E_SHOT;
             return;
         }
@@ -520,10 +522,11 @@ static void captive_tick(void)
     }
 }
 
-/* One shot at a time: the next one when it has hit something or has left the screen. The double has its own. */
+/* One shot at a time: the next one when it has hit something or has left the screen. Ship and double always shoot together, side by side: both wait
+ * until both may. In the beam the shots go where the turning ship points. */
 static void trigger(int pad)
 {
-    int i, half, own[2] = { 0, 0 }, most = g.gun == P_RAPID ? 3 : 1, y = g.y - 10 * 256;
+    int i, half, own[2] = { 0, 0 }, most = g.gun == P_RAPID ? 3 : 1, a = g.captive == C_RISE ? g.cturn >> 8 & 255 : 0;
     if (g.gun_time && --g.gun_time == 0)
         g.gun = 0;
     if (g.cool) {
@@ -534,18 +537,18 @@ static void trigger(int pad)
         return;
     for (i = 0; i < SHOTS; i++)
         if (g.shot[i].on)
-            own[g.shot[i].dy]++;
+            own[(g.shot[i].on - 1) >> 4]++;
     if (g.gun == P_SPREAD) {
         if (own[0] + own[1])
             return;                               /* one fan at a time */
-        fire(g.x, y, -340, 0);
-        fire(g.x + (g.twin ? 16 * 256 : 0), y, 340, g.twin);
+        fire(g.x, g.y, a - 10, 0);
+        fire(g.x + (g.twin ? 16 * 256 : 0), g.y, a + 10, g.twin);
     }
+    if (own[0] >= most || own[1] >= most)
+        return;
     for (half = 0; half <= g.twin; half++)
-        if (own[half] < most) {
-            fire(g.x + half * 16 * 256, y, 0, half);
-            g.cool = 8;
-        }
+        fire(g.x + half * 16 * 256, g.y, a, half);
+    g.cool = 8;
 }
 
 static void capsule_tick(void)
@@ -795,9 +798,12 @@ static void hits(void)
         if (g.boss.hp)
             harm(g.boss.x, g.boss.y, 26 * 256);
     }
-    for (k = g.bonus ? 0 : BUGS, b = g.bug; k > 0; k--, b++)                   /* harmless in a bonus stage */
-        if (b->py > 116 && alive(b) && harm(b->x, b->y, 11 * 256))
+    for (k = BUGS, b = g.bug; k > 0; k--, b++)
+        if (b->py > 116 && alive(b) && harm(b->x, b->y, 11 * 256)) {
             burst(b);
+            if (g.bonus)
+                g.hits--;             /* only what is shot counts there */
+        }
     for (i = 0; i < ENEMY_SHOTS; i++)
         if (g.bomb[i].on && harm(g.bomb[i].x, g.bomb[i].y, 7 * 256))
             g.bomb[i].on = 0;
@@ -816,7 +822,8 @@ void game_tick(int pad)
     for (i = 0; i < SHOTS; i++)
         if (g.shot[i].on) {
             g.shot[i].x += g.shot[i].dx;
-            if ((g.shot[i].y -= SHOT_SPEED) < 18 * 256 || g.shot[i].x < 0 || g.shot[i].x > 320 * 256)
+            g.shot[i].y += g.shot[i].dy;
+            if (g.shot[i].y < 18 * 256 || g.shot[i].y > (TALL + 8) * 256 || g.shot[i].x < 0 || g.shot[i].x > 320 * 256)
                 g.shot[i].on = 0;
         }
     for (i = 0; i < ENEMY_SHOTS; i++)

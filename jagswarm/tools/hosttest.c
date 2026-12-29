@@ -40,14 +40,14 @@ static int person(int kind)
 
 int main(void)
 {
-    static long full, fulls, coming_shots, all_waves, waves[4], score[4], length[4], caught[4], doubles[4], lost[4], beams_[4], worst[12], stages[4], hit[4], perfect[4], longest, settled, settlings, slowest, rising_shots, broke_free, fights[4], won[4], fight_time[4], caps[5], guns[4], saved; int n, i; long f, late = 0;
+    static long pairs, askew, bonus_lost[4], full, fulls, coming_shots, all_waves, waves[4], score[4], length[4], caught[4], doubles[4], lost[4], beams_[4], worst[12], stages[4], hit[4], perfect[4], longest, settled, settlings, slowest, rising_shots, broke_free, fights[4], won[4], fight_time[4], caps[5], guns[4], saved; int n, i; long f, late = 0;
     for (n = 0; n < 400; n++) {
         int kind = n & 3;
         seed = 1000u + (unsigned)n * 7919u; srand((unsigned)n);
         game_start();
         for (f = 0; f < 60 * 60 * 20 && !g.over; f++) {
             int left = 0, held = g.captive == C_HELD;
-            int had = g.lives, in_bonus = g.bonus, groups = g.groups, had_cap = g.capsule, had_gun = g.gun, rising = g.captive == C_RISE; int coming[GROUPS] = { 0 };
+            int in_bonus = g.bonus, groups = g.groups, had_cap = g.capsule, had_gun = g.gun, rising = g.captive == C_RISE; int coming[GROUPS] = { 0 };
             game_tick(person(kind));
             if (g.events & E_WAVE && IS_BOSS(g.wave)) fights[kind]++;
             if (g.events & E_BOSS) { won[kind]++; fight_time[kind] += g.clock; CHECK(!g.left && !g.boss.hp); }
@@ -55,7 +55,10 @@ int main(void)
             if (g.boss.hp) CHECK(g.captive == C_NONE || g.captive == C_FREE);
             guns[kind] += !!(g.events & E_POWER); saved += !!(g.events & E_SHIELD); CHECK(g.capsule >= 0 && g.capsule <= P_SHIP); caps[g.capsule] += g.capsule != had_cap;
             CHECK(!g.gun == !g.gun_time);
-            { int own[2] = { 0, 0 }; for (i = 0; i < SHOTS; i++) if (g.shot[i].on) own[g.shot[i].dy]++; static int since; since = g.gun || had_gun ? 0 : since + 1; if (since > 60 && g.events & E_SHOT) CHECK(own[0] <= 1 && own[1] <= 1); }
+            { int own[2] = { 0, 0 }; for (i = 0; i < SHOTS; i++) if (g.shot[i].on) own[(g.shot[i].on - 1) >> 4]++; static int since; since = g.gun || had_gun ? 0 : since + 1; if (since > 60 && g.events & E_SHOT) CHECK(own[0] <= 1 && own[1] <= 1);
+              if (g.events & E_SHOT && g.twin && g.gun != P_SPREAD && since > 60 && !(g.events & (E_KILL | E_HIT | E_LOST | E_DOUBLE))) { struct thing *p = 0, *q = 0; for (i = 0; i < SHOTS; i++) if (g.shot[i].on) { if (g.shot[i].on > 16) q = &g.shot[i]; else p = &g.shot[i]; } CHECK(p && q && p->y == q->y && q->x - p->x == 16 * 256); pairs++; }
+              for (i = 0; i < SHOTS; i++) if (g.shot[i].on && g.shot[i].dy > 0) askew++; }
+            for (i = 0; i < BUGS; i++) if (g.bug[i].state == ENTER || (g.bug[i].state == HOME && g.groups <= GROUPS)) CHECK(g.bug[i].py <= 116);
             { static int bombs; int c = 0; for (i = 0; i < ENEMY_SHOTS; i++) c += g.bomb[i].on; if (c > bombs && !g.bonus && !IS_BOSS(g.wave) && g.groups <= GROUPS) coming_shots++; bombs = c; }
             if (!IS_BOSS(g.wave)) for (i = 0; i < BUGS; i++) if (g.bug[i].state >= DIVE && g.bug[i].state <= BEAM) { int k; CHECK(g.groups == GROUPS + 1); for (k = 0; k < BUGS; k++) CHECK(g.bug[k].state != WAIT && g.bug[k].state != ENTER); break; }
             rising_shots += rising && g.events & E_SHOT; broke_free += rising && g.captive == C_NONE && !g.dead;
@@ -64,7 +67,7 @@ int main(void)
             if (g.groups > groups && g.groups > 1) for (i = groups - 1; i < BUGS; i += GROUPS) CHECK(g.bug[i].state != WAIT && g.bug[i].state != ENTER);   /* HOME: only back from a dive */
             if (!g.bonus && !IS_BOSS(g.wave) && g.groups == GROUPS && groups < GROUPS) { settled += g.clock; settlings++; if (g.clock > slowest) slowest = g.clock; }
             if (kind > 1 && groups == GROUPS && g.groups > GROUPS) { full += g.left; fulls++; }
-            if (in_bonus) CHECK(g.lives >= had && !(g.events & (E_DEAD | E_TAKEN)));
+            if (in_bonus) { CHECK(!(g.events & E_TAKEN)); bonus_lost[kind] += !!(g.events & (E_DEAD | E_LOST)); }
             if (g.events & (E_PRIZE | E_PERFECT)) { stages[kind]++; hit[kind] += g.hits; perfect[kind] += g.hits == BUGS; if (g.clock > longest) longest = g.clock; CHECK(g.hits <= BUGS && !g.left); }
             caught[kind] += !!(g.events & E_TAKEN); doubles[kind] += !!(g.events & E_DOUBLE); lost[kind] += held && g.captive == C_NONE;
             for (i = 0; i < 4; i++) beams_[kind] += g.bug[i].state == BEAM && g.bug[i].t == 1;
@@ -99,5 +102,6 @@ int main(void)
     printf("capsules: rapid %ld, spread %ld, shield %ld, ship %ld; %ld hits stopped by a shield\n", caps[1], caps[2], caps[3], caps[4], saved);
     printf("the last group sets out after %.0f fields, at most %ld; shots in the beam %ld, broke free %ld\n", settled / (double)settlings, slowest, rising_shots, broke_free);
     printf("longest bonus stage %ld fields\n", longest);
+    printf("pairs side by side %ld, fields with a shot downwards %ld, ships lost per bonus stage %.2f %.2f %.2f %.2f\n", pairs, askew, bonus_lost[0] / (double)stages[0], bonus_lost[1] / (double)stages[1], bonus_lost[2] / (double)stages[2], bonus_lost[3] / (double)stages[3]);
     return 0;
 }

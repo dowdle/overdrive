@@ -81,7 +81,7 @@ screen and under "About". Tests: `tools/helptest.py`, `tools/helpcard.py`.
 `hooks.s` ($DFD000) and `tools/mkhooks.py` (-> `hooks.h`): for 18 games the address in the instructions that write $100 is changed to $F4 in memory, and $100 stays on
 our routine, which goes on to the one in $F4. Packed games: their last jump into the unpacked program goes through `hooks.s`, which changes the places there. Dino Dudes:
 the hotkey after the game's routine, not before (it writes OLP at once and must not be late). Raiden has a second program after its intro. It never sets VI and needs the one
-left from before, so `start_cart()` must not switch VI off. Not done: Atari Karts (no 68000 interrupts, vector never set), Hyper Force (several packed programs that set $100).
+left from before, so `start_cart()` must not switch VI off. Atari Karts and Hyper Force since 1.0.2, see the end.
 `start.s`: 32 nops before the GPU sets OLP: a value a stopped GPU program was loading still arrives in a register (Ruiner Pinball: list address 0, 11 of 12 returns hung).
 Pause + Option also in our own three games (`collection.h`: after 1 s to the title, where they save, after 2 s to the menu). C on the page after loading: start without the hotkey.
 Test the hotkey after some play, not only at the title: `hotkeytest.py ROM DIR play`. hotkeysweep-test-12: all games.
@@ -142,3 +142,8 @@ From the log of a real one (firmware 1.15, `OVRDRIVE.LOG`, written by a test ver
 in it. MiSTer's core takes both. An entry needs about 8 fields (250 entries: half a minute). So the list is kept in `/OVRDRIVE.LST` (`index_...` in cards.h) as long as the root of the card looks the same;
 Option in the list reads the card again. Tests: `tools/indextest.py`, `tools/noshort.py`.
 The last 64 bytes of window 5 ($DFFFC0 to $DFFFFF) are not memory on a real GameDrive, whatever bank is there (log of test 4; banks 6 to 15 are fine otherwise). So games are loaded through window 4 (`WIN` in import.h).
+
+## 1.0.2
+Hotkey: Atari Karts (no 68000 interrupts; looked at once a field in the loop at $80428E where the 68000 waits for Tom), Hyper Force (eight places in its unpacked programs, set at $8021F0). At Hyper Force's title Pause freezes the game itself (also alone, in the emulator): the hotkey works after that.
+Power-on cube: the upper side has 48 pictures of its own (`pw_top.bin`, $BD4000), laid over the 12 of the cube (`pw_rows()`).
+Sound: was about 10 dB louder than Rayman or Tempest 2000 with much below 60 Hz; music and effects a little over half now, the bass at least 65 Hz; JagSwarm too.

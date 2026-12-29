@@ -73,13 +73,13 @@ Option is Select on your pad: hold both.
 ## Games without Pause + Option
 
 ```
-Two of the usual games have no way back by button:
+Files over 5 MB have no way back by button: there
+is no room left behind the game for it.
 
-  Atari Karts
-  Hyper Force
-
-Files over 5 MB have none either: there is no
-room left behind the game for it.
+HYPER FORCE
+Start to play first. At its title the game itself
+stops when Pause is pressed, with or without
+OverDrive.
 
 PROTECTOR SPECIAL EDITION
 Hold both buttons down the whole 2 seconds. After a
@@ -332,7 +332,7 @@ set to Pad under "Input Options".
 
 ```
 OverDrive, "Winter 2026"
-Version 1.0.1
+Version 1.0.2
 
 Free software: GPL, version 2 or later, as is
 JagJongg. The layouts of JagJongg come from

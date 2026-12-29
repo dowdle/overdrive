@@ -57,13 +57,13 @@ Option is Select on your pad: hold both.
 * and # need buttons of their own. Set them with
 "Define Jaguar buttons" in MiSTer's menu.
 # Games without Pause + Option
-Two of the usual games have no way back by button:
-
-  Atari Karts
-  Hyper Force
-
-Files over 5 MB have none either: there is no
-room left behind the game for it.
+Files over 5 MB have no way back by button: there
+is no room left behind the game for it.
+---
+= Hyper Force
+Start to play first. At its title the game itself
+stops when Pause is pressed, with or without
+OverDrive.
 ---
 = Protector Special Edition
 Hold both buttons down the whole 2 seconds. After a

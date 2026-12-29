@@ -4,7 +4,7 @@
 
 One cartridge for the **Atari Jaguar** with a menu, three new games, and a launcher for the Jaguar games on your memory card.
 
-**Status: version 1.0.1. It runs on a real Jaguar with a GameDrive (firmware 1.15; about ten games from the card tried so far, also a patched one) and on a MiSTer.**
+**Status: version 1.0.2. It runs on a real Jaguar with a GameDrive (firmware 1.15; about a dozen games from the card tried so far, also patched ones) and on a MiSTer.**
 
 [![Demo video of OverDrive, 3 minutes 24 seconds](docs/img/demo-video.jpg)](https://www.youtube.com/watch?v=qXMXomBpBqo)
 
@@ -36,7 +36,7 @@ A 24-page booklet in the style of the 1990s cartridge manuals:
 - a Jaguar with a **GameDrive**, firmware 1.11 or newer (tested with 1.15), or
 - a **MiSTer** with a Jaguar core that has the "GameDrive SD" card. The three built-in games also run without a card.
 
-Load [`release/overdrive-1.0.1.j64`](release/overdrive-1.0.1.j64) as a cartridge. The file is 6 MB. With a GameDrive the first start
+Load [`release/overdrive-1.0.2.j64`](release/overdrive-1.0.2.j64) as a cartridge. The file is 6 MB. With a GameDrive the first start
 reads the whole card, which takes half a minute or more; later starts are quicker. New games do not show up? Press Option twice.
 
 **No commercial games, and none of their manuals, are included or offered here.** Please do not ask for them. Use files of games you own.
@@ -62,7 +62,22 @@ A patch contains only what is changed, not the game. OverDrive checks that the o
 
 ## Games without Pause + Option
 
-Atari Karts, Hyper Force and files over 5 MB. CD games do not work.
+Files over 5 MB, and some other versions of games than the usual ones. In Hyper Force start to play first: at its title the game itself stops
+when Pause is pressed, with or without OverDrive. CD games do not work.
+
+## What is new
+
+**1.0.2**
+- Pause + Option also works in Atari Karts and Hyper Force
+- Music and effects of the menu and of JagSwarm are about half as loud, with less deep bass: on some televisions they were distorted
+- The jaguar on top of the power-on cube turns with the cube
+- The sounds of the power-on picture are about half as loud, too
+- JagSwarm: arriving enemies stay above your ship; in the bonus stages a touch costs a ship; in the queen's beam you shoot where the ship points;
+  two ships always fire together
+
+**1.0.1**
+- Finds and loads the games on a real GameDrive
+- Keeps a list of the games, so later starts are quicker
 
 ## Build it
 

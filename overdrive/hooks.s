@@ -19,6 +19,7 @@ HOTKEY	equ	$DFC100			; hotkey.s; +2: the same without the look at the interrupt
 	bra.w	dino			; 12
 	bra.w	late			; 13
 	bra.w	raiden			; 14
+	bra.w	hyper			; 15
 every:	move.l	$F4.w,-(sp)
 	jmp	HOTKEY
 nothing: rte
@@ -77,11 +78,25 @@ zoop:	moveq	#-1,d0
 	jmp	$4000.w
 burnout: bsr.w	search			; a new part of the game was unpacked to $8000
 	jmp	$8000
-; Atari Karts has no interrupts of the 68000: the hotkey is looked at whenever it reads the pad
-karts:	jsr	HOTKEY+2
-	movem.l	d0-d3/a0,-(sp)
-	lea	$F14000,a0
-	jmp	$8041D0
+; Atari Karts has no interrupts of the 68000, Tom reads the pad: the 68000 waits here nearly all the time for a word of his in (a0). While it waits, the hotkey
+; is looked at once in every field: when the line counter begins again
+karts:	moveq	#0,d1
+.wait:	tst.l	(a0)
+	bne.s	.come
+	move.w	$F00006,d0
+	andi.w	#$7FF,d0
+	cmp.w	d1,d0
+	bcc.s	.same
+	jsr	HOTKEY+2
+.same:	move.w	d0,d1
+	bra.s	.wait
+.come:	moveq	#9,d0
+	jmp	$804294
+; Hyper Force has unpacked all its programs, each has its own two places
+hyper:	bsr.w	change
+	dc.l	$84A72,$84AAA,$E2BB2,$E2BEA,$F25F2,$F262A,$1C6D32,$1C6D6A,0
+	lea	$80228A,a0
+	jmp	$8021F6
 ; The places in the program in memory that have the $100 of an instruction follow the call: they become $F4. $100 itself is set
 change:	move.l	a6,-(sp)
 	move.l	4(sp),a6		; the list

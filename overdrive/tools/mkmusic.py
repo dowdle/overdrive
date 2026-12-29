@@ -29,7 +29,7 @@ def pattern(k):                                              # 8 bars of 6 rows,
         ch = [60 + c[0]] + [60 + x + (12 if x < c[0] else 0) for x in c[1:]]
         while ch[0] > 66: ch = [x - 12 for x in ch]
         c3 = cell(ch[(0, 0, 1, 1, 2, 2)[s]] - 48, 2) if s % 2 == 0 else cell()
-        c4 = cell(24 + c[0] + 12 * (c[0] < 4) - 24, 3) if s == 0 else cell(24 + c[2] + 12 * (c[2] < 4) - 24, 3, 12, 18) if s == 4 else cell()
+        c4 = cell(12 + c[0], 3) if s == 0 else cell(12 + c[2], 3, 12, 18) if s == 4 else cell()
         if r == 0: c4 = c4                                   # the speed stands in the echo's channel, which rests there
         if r == 0: c2 = cell(eff=15, par=11)
         if r == 47: c2 = cell(eff=13, par=0)

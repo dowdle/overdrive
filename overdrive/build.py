@@ -13,8 +13,8 @@ J = P.parent
 GAMES = [('jagjongg', J / 'jagmahjongg/build/jagjongg.cof', 'JagJongg', 'Mahjongg solitaire: clear the board pair by pair'),
          ('fourwinds', J / 'fourwinds/build/fourwinds.cof', 'JagJongg: Four Winds', 'Mahjong for four, with lessons for beginners'),
          ('jagswarm', J / 'jagswarm/build/jagswarm.cof', 'JagSwarm', 'Shoot the hive, win your ship back, fly two')]
-PLACES = {'jagjongg': 0x802400, 'fourwinds': 0x900000, 'extras': 0xA00000, 'jagswarm': 0xC00000, 'menu': 0xCC0000, 'overlays': 0x9A8000, 'labels': 0xD60000}
-VERSION = 'Version 1.0.1'; LOG = 0     # LOG = 1: test versions with log.h
+PLACES = {'jagjongg': 0x802400, 'fourwinds': 0x900000, 'extras': 0xA00000, 'jagswarm': 0xC00000, 'menu': 0xCC0000, 'overlays': 0x9A8000, 'labels': 0xD60000, 'pw_top': 0xBD4000}
+VERSION = 'Version 1.0.2'; LOG = 0     # LOG = 1: test versions with log.h
 # on the title screen and in the help
 SIZE = 0x600000                                          # all that a Jaguar sees of a cartridge at once
 def py(*a): subprocess.run([sys.executable, '-W', 'ignore', *map(str, a)], cwd=P, env=env, check=True)
@@ -29,9 +29,9 @@ for key, cof, _, _ in GAMES:
 h[-1] = h[-1][:-1] + ' };'
 h.append('static const char *const game_name[GAMES] = { ' + ', '.join(f'"{g[2]}"' for g in GAMES) + ' };')
 h.append('static const char *const game_text[GAMES] = {\n    ' + ',\n    '.join(f'"{g[3]}"' for g in GAMES) + ' };')
-h.append(f'#define LABELS_AT 0x{PLACES["labels"]:X}u\n#define OVERLAYS_AT 0x{PLACES["overlays"]:X}u'); h.append(f'#define VERSION "{VERSION}"' + ('\n#define LOG 1' if LOG else ''))
+h.append(f'#define LABELS_AT 0x{PLACES["labels"]:X}u\n#define OVERLAYS_AT 0x{PLACES["overlays"]:X}u\n#define PW_TOP_AT 0x{PLACES["pw_top"]:X}u'); h.append(f'#define VERSION "{VERSION}"' + ('\n#define LOG 1' if LOG else ''))
 (P / 'games.h').write_text('\n'.join(h) + '\n')
-parts += [(PLACES[k], B / f'{k}.bin') for k in ('labels', 'overlays')]; parts.append((PLACES['extras'], J / 'jagmahjongg/build/extras.bin'))
+parts += [(PLACES[k], B / f'{k}.bin') for k in ('labels', 'overlays', 'pw_top')]; parts.append((PLACES['extras'], J / 'jagmahjongg/build/extras.bin'))
 py('tools/mkhelp.py', VERSION); py('tools/mkart.py'); py('tools/labels.py'); py('tools/overlays.py'); py('tools/mkpower.py'); py('tools/mksnd.py'); py('tools/mkmusic.py'); py('tools/mod2jc.py', B / 'song.mod', '-o', B / 'song.jc', '--name', 'song')
 for n in ('hotkey', 'hooks'):
     r = subprocess.run([cofcart.tool('jagasm', 'JAGASM'), '-fr', '-4', '-o', str(B / f'{n}.bin'), str(P / f'{n}.s')], capture_output=True, text=True)

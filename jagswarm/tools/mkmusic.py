@@ -52,7 +52,7 @@ def drum(kind):
 
 lead, ls, ll = held(523.25, pulse(.5, 9))
 INST = [('melody', lead, 30, ls, ll), ('chords', wave(523.25, .22, pulse(.25, 12), 1.6), 20, 0, 2),
-        ('bass', wave(130.81, .30, pulse(.4, 14), 1.2), 44, 0, 2),
+        ('bass', wave(130.81, .30, pulse(.4, 14), 1.2), 30, 0, 2),
         ('kick', drum('k'), 56, 0, 2), ('snare', drum('s'), 34, 0, 2), ('hat', drum('h'), 14, 0, 2)]
 BASE = {1: 48, 2: 48, 3: 24}                             # the note that is C-1 for this instrument
 def midi(n): return 12 * (int(n[1]) + 1) + N[n[0]]

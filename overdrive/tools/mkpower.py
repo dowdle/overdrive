@@ -5,7 +5,7 @@ import math, wave
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-P = Path(__file__).resolve().parent.parent; B = P / 'build'; N = '/usr/share/fonts/google-noto/Noto'; S = 4; TURNS, SPINS = 12, 12; CUBE, LET, WW, WH = 96, 44, 256, 62
+P = Path(__file__).resolve().parent.parent; B = P / 'build'; N = '/usr/share/fonts/google-noto/Noto'; S = 4; TURNS, SPINS = 12, 12; TOP_Y, TOP_H = 10, 32; CUBE, LET, WW, WH = 96, 44, 256, 62
 def rot(ax, ay, az):
     c, s = math.cos, math.sin; X = np.array([[1, 0, 0], [0, c(ax), -s(ax)], [0, s(ax), c(ax)]]); Y = np.array([[c(ay), 0, s(ay)], [0, 1, 0], [-s(ay), 0, c(ay)]]); Z = np.array([[c(az), -s(az), 0], [s(az), c(az), 0], [0, 0, 1]]); return X @ Y @ Z
 def quad(to, tex, pts, light):                             # a picture onto four points (as seen), with perspective
@@ -28,7 +28,7 @@ def head():                                                # one side of the cub
     for x, y, q in ((18, 118, 9), (44, 134, 11), (20, 150, 10), (76, 142, 11), (50, 162, 9), (104, 160, 10), (18, 182, 8), (136, 204, 11), (148, 240, 11), (124, 244, 10), (142, 276, 10), (116, 276, 9), (134, 310, 9), (112, 338, 9), (104, 368, 8), (60, 300, 4), (70, 316, 4), (52, 322, 4)): spot(x, y, q)
     d.rectangle((0, 0, n - 1, n - 1), outline=(226, 40, 26), width=20); d.rectangle((20, 20, n - 21, n - 21), outline=(90, 8, 8), width=7); return im
 def project(v, k, n): z = 5 + v[2]; return (n / 2 + v[0] / z * k, n / 2 + v[1] / z * k)
-def cube(i, tex):                                          # a quarter turn in TURNS pictures; seen from a little above
+def cube(i, tex, top=0):                                   # a quarter turn in TURNS pictures; seen from a little above. top: the mask has only the upper side
     n = CUBE * S; im = Image.new('RGB', (n, n)); mask = Image.new('L', (n, n)); R = rot(.52, 0, 0) @ rot(0, i / TURNS * math.pi / 2, 0) ; faces = []
     for ax in range(3):
         for s in (1, -1):
@@ -39,8 +39,12 @@ def cube(i, tex):                                          # a quarter turn in T
         pts = [project(v, n * 1.42, n) for v in c]; light = .5 + .75 * max(0, nrm @ np.array([-.38, -.5, -.78]))
         a, b = np.subtract(pts[1], pts[0]), np.subtract(pts[2], pts[1])
         if a[0] * b[1] - a[1] * b[0] < 0: pts = [pts[k] for k in (1, 0, 3, 2)]
-        quad(im, tex, pts, light); ImageDraw.Draw(mask).polygon(pts, fill=255)
+        quad(im, tex, pts, light); up = abs(nrm[0]) < 1e-6 and nrm[1] < 0
+        if up or not top: ImageDraw.Draw(mask).polygon(pts, fill=255)
     return im, mask
+def tops():                                                # the sides look the same after every quarter turn, the upper side only after a whole one: it has pictures of its own, laid over the cube's
+    tex = head().filter(ImageFilter.GaussianBlur(1)); ims = [cube(i, tex, 1) for i in range(TURNS * 4)]; bx = [m.getbbox() for _, m in ims]; a, b = min(x[1] for x in bx) // S, -(-max(x[3] for x in bx) // S); assert (a, b) == (TOP_Y, TOP_Y + TOP_H), (a, b)
+    group([(im.crop((0, a * S, CUBE * S, b * S)), m.crop((0, a * S, CUBE * S, b * S))) for im, m in ims], 'top', (CUBE, TOP_H))
 def glyph(t, size):                                        # a silver letter
     f = ImageFont.truetype(N + 'Sans-Black.ttf', size); bx = f.getbbox(t); m = Image.new('L', (size, size)); ImageDraw.Draw(m).text(((size - bx[2] - bx[0]) / 2, (size - bx[3] - bx[1]) / 2), t, 255, f); y = np.linspace(0, 1, size)[:, None] * np.ones((1, size))
     v = np.where(y < .5, 250 - 150 * np.abs(y - .25), 118 + 230 * (y - .5)); inner = np.asarray(m.filter(ImageFilter.MinFilter(9))) > 128; v = np.where(inner, v, np.where(y < .5, 255, 190)); return Image.fromarray(np.dstack([np.clip(v, 0, 255), np.clip(v, 0, 255), np.clip(v * 1.04 + 4, 0, 255), np.asarray(m)]).astype('uint8'))
@@ -78,7 +82,7 @@ def chime():                                               # three notes upwards
         q = t - at; o += np.where(q >= 0, a * np.exp(-np.maximum(q, 0) * (2.6 if a > .5 else 7)) * (np.sin(2 * np.pi * f * q) + .35 * np.sin(4 * np.pi * f * q + 1) + .15 * np.sin(2 * np.pi * f * 1.004 * q)), 0)
     save('chime', o * np.interp(t, [0, .004, T - .25, T], [0, 1, 1, 0]))
 if __name__ == '__main__':
-    roar(); chime(); tex = head().filter(ImageFilter.GaussianBlur(1)); c = group([cube(i, tex) for i in range(TURNS)], 'cube', (CUBE, CUBE)); l = group([letter(glyph(t, 256), i) for t in 'ATRI' for i in range(SPINS)], 'let', (LET, LET)); w = group([word()], 'word', (WW, WH))
-    (P / 'power_art.h').write_text(f'/* made by tools/mkpower.py */\n#define PW_TURNS {TURNS}\n#define PW_SPINS {SPINS}\n#define PW_CUBE {CUBE}\n#define PW_LET {LET}\n#define PW_WW {WW}\n#define PW_WH {WH}\nextern const uint8_t pw_cube[], pw_let[], pw_word[];\n')
+    roar(); chime(); tex = head().filter(ImageFilter.GaussianBlur(1)); c = group([cube(i, tex) for i in range(TURNS)], 'cube', (CUBE, CUBE)); tops(); l = group([letter(glyph(t, 256), i) for t in 'ATRI' for i in range(SPINS)], 'let', (LET, LET)); w = group([word()], 'word', (WW, WH))
+    (P / 'power_art.h').write_text(f'/* made by tools/mkpower.py */\n#define PW_TURNS {TURNS}\n#define PW_SPINS {SPINS}\n#define PW_CUBE {CUBE}\n#define PW_TOP_Y {TOP_Y}\n#define PW_TOP_H {TOP_H}\n#define PW_LET {LET}\n#define PW_WW {WW}\n#define PW_WH {WH}\nextern const uint8_t pw_cube[], pw_let[], pw_word[];\n')
     (P / 'power_art.s').write_text('; made by tools/mkpower.py\n\t.data\n' + ''.join(f'\t.phrase\n\t.globl _pw_{n}\n\t.globl pw_{n}\n_pw_{n}:\npw_{n}:\n\t.incbin "build/pw_{n}.bin"\n' for n in ('cube', 'let', 'word')))
     sheet = Image.new('RGB', (12 * 98, 98 + 4 * 46 + 66), (0, 0, 0)); [sheet.paste(Image.fromarray(a), (i * 98, 0)) for i, a in enumerate(c)]; [sheet.paste(Image.fromarray(a), (i % 12 * 98, 98 + i // 12 * 46)) for i, a in enumerate(l)]; sheet.paste(Image.fromarray(w[0]), (0, 98 + 184)); sheet.save(B / 'power.png')

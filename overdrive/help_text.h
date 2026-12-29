@@ -1,6 +1,6 @@
 /* made by tools/mkhelp.py from help.txt */
 #define TOPICS 14
-#define PAGES 25
+#define PAGES 26
 static const char *const topic_name[TOPICS] = {
     "What OverDrive is",
     "Buttons in the menu",
@@ -16,8 +16,8 @@ static const char *const topic_name[TOPICS] = {
     "JagSwarm",
     "If something goes wrong",
     "About" };
-static const uint16_t topic_page[TOPICS + 1] = { 0, 1, 3, 5, 7, 11, 15, 16, 17, 19, 20, 21, 22, 24, 25 };
-static const uint16_t page_at[PAGES][3] = { { 0, 13, 0 }, { 13, 11, 1 }, { 24, 6, 1 }, { 30, 12, 2 }, { 42, 9, 2 }, { 51, 7, 3 }, { 58, 9, 3 }, { 67, 7, 4 }, { 74, 10, 4 }, { 84, 12, 4 }, { 96, 11, 4 }, { 107, 12, 5 }, { 119, 7, 5 }, { 126, 10, 5 }, { 136, 10, 5 }, { 146, 12, 6 }, { 158, 10, 7 }, { 168, 13, 8 }, { 181, 9, 8 }, { 190, 14, 9 }, { 204, 12, 10 }, { 216, 11, 11 }, { 227, 10, 12 }, { 237, 13, 12 }, { 250, 9, 13 } };        /* first line, lines, topic */
+static const uint16_t topic_page[TOPICS + 1] = { 0, 1, 3, 5, 8, 12, 16, 17, 18, 20, 21, 22, 23, 25, 26 };
+static const uint16_t page_at[PAGES][3] = { { 0, 13, 0 }, { 13, 11, 1 }, { 24, 6, 1 }, { 30, 12, 2 }, { 42, 9, 2 }, { 51, 2, 3 }, { 53, 4, 3 }, { 57, 9, 3 }, { 66, 7, 4 }, { 73, 10, 4 }, { 83, 12, 4 }, { 95, 11, 4 }, { 106, 12, 5 }, { 118, 7, 5 }, { 125, 10, 5 }, { 135, 10, 5 }, { 145, 12, 6 }, { 157, 10, 7 }, { 167, 13, 8 }, { 180, 9, 8 }, { 189, 14, 9 }, { 203, 12, 10 }, { 215, 11, 11 }, { 226, 10, 12 }, { 236, 13, 12 }, { 249, 9, 13 } };        /* first line, lines, topic */
 static const char *const help_line[] = {
     "= One cartridge, many games",
     "",
@@ -70,13 +70,12 @@ static const char *const help_line[] = {
     "Option is Select on your pad: hold both.",
     "* and # need buttons of their own. Set them with",
     "\"Define Jaguar buttons\" in MiSTer's menu.",
-    "Two of the usual games have no way back by button:",
-    "",
-    "  Atari Karts",
-    "  Hyper Force",
-    "",
-    "Files over 5 MB have none either: there is no",
-    "room left behind the game for it.",
+    "Files over 5 MB have no way back by button: there",
+    "is no room left behind the game for it.",
+    "= Hyper Force",
+    "Start to play first. At its title the game itself",
+    "stops when Pause is pressed, with or without",
+    "OverDrive.",
     "= Protector Special Edition",
     "Hold both buttons down the whole 2 seconds. After a",
     "short press this game waits for an upload from a",
@@ -270,7 +269,7 @@ static const char *const help_line[] = {
     "\"Define Jaguar buttons\" in its menu, and Port 1",
     "set to Pad under \"Input Options\".",
     "OverDrive, \"Winter 2026\"",
-    "Version 1.0.1",
+    "Version 1.0.2",
     "",
     "Free software: GPL, version 2 or later, as is",
     "JagJongg. The layouts of JagJongg come from",
