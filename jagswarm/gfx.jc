@@ -1,0 +1,80 @@
+// gfx.jc - drawing and sound for main.c. rgb16: red 15..11, blue 10..6, green 5..0
+import "build/song.jc";
+
+screen scr: 320 x 224 rgb16 sprites 61;      // 0 beam, boss or big ship, 1 to 40 bugs, 41 to 55 shots, capsule, captive, double, ship; 60 shield or Hive Mother
+sound mix: 22050 voices 10 music 4;                // voices 0 to 3 music, 4 to 9 effects
+
+gpu fn clear(y: u32, rows: u32) -> u32 {
+    blit_fill(scr + mul16(y, 640), mul16(rows, 160), 0);
+    blit_wait();
+    return 0;
+}
+
+gpu fn print(s: *dram u32, x: u32, y: u32, colour: u32) -> u32 {
+    text(scr, 320, 16, x, y, s, colour);
+    blit_wait();
+    return 0;
+}
+
+// all sprites at once, three longwords each: where its picture is in pix (1 = none), x, y
+gpu fn show(pix: *dram u32, list: *dram i32, beam: *dram u32, bh: u32, bx: i32, by: i32) -> u32 {
+    if beam != 0 { sprite(0, beam, bh >> 16, bh & $ffff, bx, by); } else { sprite_off(0); }
+    var p = list;
+    for i in 1..60 {
+        let at = p[0];
+        if at != 1 {
+            let x = p[1];
+            let y = p[2];
+            sprite(i, pix + at, 16, 16, x, y);
+        } else {
+            sprite_off(i);
+        }
+        p += 12;
+    }
+    let ring = p[0];
+    if ring != 1 {
+        let rx = p[1];
+        let ry = p[2];
+        let size: u32 = p[3];              // width, height
+        sprite(60, pix + ring, size >> 16, size & $ffff, rx, ry);
+    } else {
+        sprite_off(60);
+    }
+    return 0;
+}
+
+// a picture 256 wide, pixels of value 0 stay out
+gpu fn pic(img: *dram u32, h: u32, x: u32, y: u32) -> u32 {
+    var src = img;
+    for l in 0..h {
+        blit_sprite(scr, 320, 16, x, y + l, src, 256, 0, 0, 256, 0);
+        src += 512;
+    }
+    blit_wait();
+    return 0;
+}
+
+gpu fn sfx(v: u32, sample: *dram u32, len: u32, step: u32, vol: u32) -> u32 {
+    play8(v + 4, sample, len, step, vol);
+    return 0;
+}
+
+gpu fn music(from: *dram u32, vol: u32) -> u32 {       // 0 = silence
+    if from != 0 { music_volume(vol); music_play(from); } else { music_stop(); }
+    return 0;
+}
+
+// the save chip of the cartridge (words of 16 bits); the 68000 does the transfer, a little in each field
+gpu fn ee_get(w: u32) -> u32 {
+    return eeprom_read(w);
+}
+
+gpu fn ee_put(w: u32, v: u32) -> u32 {
+    eeprom_write(w, v);
+    return 0;
+}
+
+gpu fn loudness(vol: u32) -> u32 {
+    music_volume(vol);
+    return 0;
+}

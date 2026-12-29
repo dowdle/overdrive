@@ -1,0 +1,9 @@
+/sdk/
+build/
+__pycache__/
+/card/
+*.img
+*.MAN
+*.SAV
+*.pdf
+!/docs/overdrive-manual*.pdf

@@ -1,0 +1,189 @@
+// gfx.jc - drawing for main.c, runs on Tom (called with jc_gpu_call). rgb16: red 15..11, blue 10..6, green 5..0
+import "build/assets.jc";
+import "build/song.jc";
+import "build/fanfare.jc";
+
+screen scr: 320 x 240 rgb16 double sprites 6;    // sprites: 0 to 2 selected and hint, 3 frame, 4 magnifier, 5 pointer
+sound mix: 22050 voices 8 music 4;                // on Jerry: voices 0 to 3 music, 4 to 7 effects
+
+// the felt: one colour per line, a little lighter in the middle; the first `bar` lines are the darker menu
+gpu fn felt(buf: *dram u32, bar: u32) -> u32 {
+    var p = buf;
+    for y in 0..240 {
+        var d = y;
+        if y > 119 { d = 239 - y; }
+        var c = $0080 + (d >> 5 << 6) + 12 + (d >> 3);
+        if y < bar { c = $0086; }
+        if y + 1 == bar { c = $2917; }
+        blit_fill(p, 160, c << 16 | c);
+        p += 640;
+    }
+    blit_wait();
+    return 0;
+}
+
+// darken n pixels in each of `rows` lines to 5/8: the shadow of a tile
+gpu call fn shade(buf: *dram u32, x: u32, y: u32, n: u32, rows: u32) -> u32 {
+    var line = buf + mul16(y, 640) + (x >> 1 << 2);
+    let end = x + n;
+    for r in 0..rows {
+        var p = line;
+        var k = x >> 1 << 1;
+        while k < end {
+            var m = $FFFFFFFF;                   // two pixels at a time, at the ends perhaps one
+            if k < x { m = $0000FFFF; }
+            if k + 1 == end { m = $FFFF0000; }
+            let v = p[0];
+            p[0] = v - (v >> 2 & $39CF39CF & m) - (v >> 3 & $18C718C7 & m);
+            p += 4;
+            k += 2;
+        }
+        line += 640;
+    }
+    return 0;
+}
+
+// n tiles, one longword each: picture << 20 | x << 10 | y; pictures of 24 x 27 pixels from pix on
+gpu fn draw_tiles(buf: *dram u32, list: *dram u32, n: u32, pix: *dram u32) -> u32 {
+    for i in 0..n {
+        let e = list[i];
+        let x = e >> 10 & 1023;
+        let y = e & 1023;
+        let img = pix + mul16(e >> 20, 1296);
+        blit_wait();
+        shade(buf, x + 21, y + 7, 4, 24);
+        shade(buf, x + 7, y + 27, 14, 4);
+        for l in 0..27 {
+            blit_sprite(buf, 320, 16, x, y + l, img, 24, 0, l, 24, 0);
+        }
+    }
+    blit_wait();
+    return 0;
+}
+
+gpu fn print(buf: *dram u32, s: *dram u32, x: u32, y: u32, colour: u32) -> u32 {
+    text(buf, 320, 16, x, y, s, 0);              // shadow: main.c passes x, y of the shadow
+    text(buf, 320, 16, x - 1, y - 1, s, colour);
+    blit_wait();
+    return 0;
+}
+
+gpu fn spr(i: u32, img: *dram u32, w: u32, h: u32, x: i32, y: i32) -> u32 {
+    sprite(i, img, w, h, x, y);
+    return 0;
+}
+
+gpu fn hide(i: u32) -> u32 {
+    sprite_off(i);
+    return 0;
+}
+
+gpu fn sfx(v: u32, sample: *dram i32, len: u32, step: u32, vol: u32) -> u32 {
+    play(v, sample, len, step, vol);
+    return 0;
+}
+
+gpu fn music(from: *dram u32, vol: u32) -> u32 {       // 0 = silence
+    if from != 0 { music_volume(vol); music_play(from); } else { music_stop(); }
+    return 0;
+}
+
+// a picture of w x h pixels into the buffer, pixels of value 0 stay out
+gpu fn pic(buf: *dram u32, img: *dram u32, w: u32, h: u32, x: u32, y: u32) -> u32 {
+    var src = img;                               // line by line: the width for blit_sprite must be a constant
+    for l in 0..h {
+        blit_sprite(buf, 320, 16, x, y + l, src, 256, 0, 0, w, 0);
+        src += w << 1;
+    }
+    blit_wait();
+    return 0;
+}
+
+// the save chip of the cartridge (words of 16 bits); the 68000's field interrupt does the transfer
+gpu fn ee_get(w: u32) -> u32 {
+    return eeprom_read(w);
+}
+
+gpu fn ee_put(w: u32, v: u32) -> u32 {
+    eeprom_write(w, v);
+    return 0;
+}
+
+// the layout chooser: n small tiles, level << 20 | x << 10 | y
+gpu fn draw_minis(buf: *dram u32, list: *dram u32, n: u32) -> u32 {
+    for i in 0..n {
+        let e = list[i];
+        let sy = mul16(e >> 20, 7);
+        for l in 0..7 {
+            blit_sprite(buf, 320, 16, e >> 10 & 1023, (e & 1023) + l, mini, 8, 0, sy + l, 5, 0);
+        }
+    }
+    blit_wait();
+    return 0;
+}
+
+
+// like draw_tiles for the views 1 to 3 (sides left-bottom, left-top, right-top); set << 29 in the entries.
+// tmpl: for each set the edges and sides of a mirrored tile, laid over the face
+gpu fn draw_turned(buf: *dram u32, list: *dram u32, n: u32, pix: *dram u32, tmpl: *dram u32, view: u32) -> u32 {
+    for i in 0..n {
+        let e = list[i];
+        let x = e >> 10 & 1023;
+        let y = e & 1023;
+        let set = e >> 29;
+        let img = pix + mul16(e >> 20 & 511, 1296);
+        let side = tmpl + mul16(set, 1296);
+        var fx = x + 3;                          // the face, view 2
+        var fy = y + 3;
+        var ax = x - 4;                          // the shadows
+        var bx = x;
+        var ay = y - 4;
+        var by = y - 4;
+        if view == 3 { fx = x + 1; ax = x + 21; bx = x + 7; }
+        if view == 1 { fy = y + 1; ay = y + 7; by = y + 27; }
+        var w = 17;
+        var h = 23;
+        if set > 4 {                             // coloured tiles have an edge on all sides
+            w = 16;
+            h = 22;
+            if view < 3 { fx += 1; }
+            if view > 1 { fy += 1; }
+        }
+        blit_wait();
+        shade(buf, ax, ay, 4, 24);
+        shade(buf, bx, by, 14, 4);
+        fx -= 1;                                 // from column 0: a line that starts at column 1 is drawn shifted when
+        w += 1;                                  // x is a multiple of 4; the sides cover column 0
+        for l in 0..h {
+            blit_sprite(buf, 320, 16, fx, fy + l, img, 24, 0, l + 1, w, 0);
+        }
+        for l in 0..27 {
+            blit_sprite(buf, 320, 16, x, y + l, side, 24, 0, l, 24, 0);
+        }
+    }
+    blit_wait();
+    return 0;
+}
+
+gpu fn pattern(to: *dram u32, table: *dram u32, lines: u32, n: u32) -> u32 {   // each line: two longs of the table, n times
+    var line = to;
+    var t = table;
+    for y in 0..lines {
+        let a = t[0];
+        let b = t[1];
+        var p = line;
+        for x in 0..n {
+            p[0] = a;
+            p[1] = b;
+            p += 8;
+        }
+        line += 640;
+        t += 8;
+    }
+    return 0;
+}
+gpu fn copy(to: *dram u32, from: *dram u32, n: u32) -> u32 {
+    blit_copy(to, from, n);
+    blit_wait();
+    return 0;
+}

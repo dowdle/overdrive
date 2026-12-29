@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""Stands before jagcc (JAGCC=.../tools/jagcc): the start code it makes switches the video signal off until everything is copied, more than
+half a second. A monitor behind a MiSTer may lose the sync then. Started by OverDrive (mark at $1FEFF8)
+the list of objects is only a STOP at that time: black, the signal goes on. In a game's own cartridge everything is as the toolkit makes it."""
+import os, re, subprocess, sys
+from pathlib import Path
+T = Path(os.environ['JAGTOOLS']); r = subprocess.run([str(T / 'bin/jagcc'), *sys.argv[1:]])
+if r.returncode: sys.exit(r.returncode)
+if '--build' in sys.argv:
+    f = Path(sys.argv[sys.argv.index('--build') + 1]).with_suffix('.s'); s = f.read_text()
+    new = '''\tcmpi.l\t#$4F564452,$1FEFF8\t; 'OVDR': OverDrive's launcher has set a list of its own, the video can stay on (overdrive/tools/jagcc)
+\tbeq.s\t.vidon
+\tmove.w\t#0,$F00028\t; VMODE: video off
+.vidon:
+\tclr.l\t$1FEFF8
+'''
+    s, n = re.subn(r'\tmove\.w\t#0,\$F00028[^\n]*\n', lambda m: new, s)
+    if n != 1: sys.exit(f'jagcc wrapper: {n} places in {f}, 1 expected')
+    f.write_text(s)

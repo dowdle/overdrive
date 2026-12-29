@@ -1,0 +1,319 @@
+// gfx.jc - drawing for the menu, runs on Tom (called with jc_gpu_call). rgb16: red 15..11, blue 10..6, green 5..0
+import "build/song.jc";
+
+screen scr: 320 x 240 rgb16 double sprites 2;     // sprite 1: the mouse pointer
+sound mix: 22050 voices 8 music 4;
+
+gpu fn print(buf: *dram u32, s: *dram u32, x: u32, y: u32, colour: u32) -> u32 {
+    text(buf, 320, 16, x, y, s, 0);              // shadow: main.c passes x, y of the shadow
+    text(buf, 320, 16, x - 1, y - 1, s, colour);
+    blit_wait();
+    return 0;
+}
+
+gpu fn spr(i: u32, img: *dram u32, w: u32, h: u32, x: i32, y: i32) -> u32 {
+    sprite(i, img, w, h, x, y);
+    return 0;
+}
+
+gpu fn hide(i: u32) -> u32 {
+    sprite_off(i);
+    return 0;
+}
+
+gpu fn sfx(v: u32, sample: *dram u32, len: u32, step: u32, vol: u32) -> u32 {
+    play8(v, sample, len, step, vol);
+    return 0;
+}
+
+gpu fn music(from: *dram u32, vol: u32) -> u32 {       // 0 = silence
+    if from != 0 { music_volume(vol); music_play(from); } else { music_stop(); }
+    return 0;
+}
+
+// a picture of w x h pixels into the buffer, pixels of value 0 stay out
+gpu fn pic(buf: *dram u32, img: *dram u32, w: u32, h: u32, x: u32, y: u32) -> u32 {
+    var src = img;                               // line by line: the width for blit_sprite must be a constant
+    for l in 0..h {
+        blit_sprite(buf, 320, 16, x, y + l, src, 256, 0, 0, w, 0);
+        src += w << 1;
+    }
+    blit_wait();
+    return 0;
+}
+
+// a picture in another size: t = to, from, colours, its width, then width and lines wanted, steps in 1/65536; value 0 stays out
+struct Byte { v: u8, a: u8, b: u16 }
+struct Word { v: u16, a: u16 }
+gpu fn pic8(t: *dram u32) -> u32 {
+    var line = t[0];
+    let from = t[1];
+    let colours = t[2];
+    let wide = t[3];
+    let w = t[4];
+    let h = t[5];
+    let sx = t[6];
+    let sy = t[7];
+    var v: u32 = 0;
+    for y in 0..h {
+        let row = from + mul16(v >> 16, wide);
+        var to = line;
+        var u: u32 = 0;
+        for x in 0..w {
+            let src: *dram Byte = row + (u >> 16);
+            let c = src.v;
+            if c != 0 {
+                let col: *dram Word = colours + (c << 1);
+                let d: *dram Word = to;
+                d.v = col.v;
+            }
+            to += 2;
+            u += sx;
+        }
+        v += sy;
+        line += 640;
+    }
+    return 0;
+}
+
+gpu fn pic16(t: *dram u32) -> u32 {
+    var line = t[0];
+    let from = t[1];
+    let wide = t[3] << 1;
+    let w = t[4];
+    let h = t[5];
+    let sx = t[6];
+    let sy = t[7];
+    var v: u32 = 0;
+    for y in 0..h {
+        let row = from + mul16(v >> 16, wide);
+        var to = line;
+        var u: u32 = 0;
+        for x in 0..w {
+            let src: *dram Word = row + ((u >> 16) << 1);
+            let c = src.v;
+            if c != 0 {
+                let d: *dram Word = to;
+                d.v = c;
+            }
+            to += 2;
+            u += sx;
+        }
+        v += sy;
+        line += 640;
+    }
+    return 0;
+}
+
+// a label over the whole width of the screen, soft: soft1 makes 320 longs a line from it (red and green in the low half, blue in the high one, so that
+// all three can be mixed at once), soft2 lines of the screen between two of these. soft1: to, from, colours, lines. soft2: to, first line, lines, place, step
+gpu fn soft1(t: *dram u32) -> u32 {
+    var to: *dram u32 = t[0];
+    var row = t[1];
+    let colours = t[2];
+    let h = t[3];
+    let m = 0x07C0F83F;
+    for y in 0..h {
+        var u: u32 = 0;
+        for x in 0..320 {
+            let s0: *dram Byte = row + (u >> 16);
+            let s1: *dram Byte = row + (u >> 16) + 1;
+            let c0: *dram Word = colours + (s0.v << 1);
+            let c1: *dram Word = colours + (s1.v << 1);
+            let v0 = c0.v;
+            let v1 = c1.v;
+            let a = (v0 | (v0 << 16)) & m;
+            let b = (v1 | (v1 << 16)) & m;
+            let w = (u >> 14) & 3;
+            var r = a;
+            if w == 1 { r = (a + a + a + b) >> 2; }
+            if w == 2 { r = (a + b) >> 1; }
+            if w == 3 { r = (a + b + b + b) >> 2; }
+            to[0] = r & m;
+            to += 4;
+            u += 21776;
+        }
+        row += 107;
+    }
+    return 0;
+}
+
+gpu fn soft2(t: *dram u32) -> u32 {
+    var line = t[0];
+    let from = t[1];
+    let h = t[2];
+    var v = t[3];
+    let step = t[4];
+    let m = 0x07C0F83F;
+    for y in 0..h {
+        var p: *dram u32 = from + mul16(v >> 16, 1280);
+        let w = (v >> 14) & 3;
+        var q: *dram u32 = p;
+        if w > 0 { q += 1280; }
+        var to = line;
+        for x in 0..320 {
+            let a = p[0];
+            let b = q[0];
+            p += 4;
+            q += 4;
+            var r = a + b;
+            if w == 1 { r += a + a; }
+            if w == 3 { r += b + b; }
+            if w & 1 { r = r >> 2; } else { r = r >> 1; }
+            r = r & m;
+            let d: *dram Word = to;
+            d.v = r | (r >> 16);
+            to += 2;
+        }
+        v += step;
+        line += 640;
+    }
+    return 0;
+}
+
+// a page of a manual (tools/manual.py): t = to, lines' places, the page's data, colours, lines wanted, pixels to skip, pixels wanted
+gpu fn man4(t: *dram u32) -> u32 {
+    var line = t[0];
+    var table: *dram u32 = t[1];
+    let base = t[2];
+    let colours = t[3];
+    let h = t[4];
+    let skip = t[5];
+    let w = t[6];
+    for y in 0..h {
+        var p = base + table[0];
+        table += 4;
+        var to = line;
+        var s = skip;
+        var left = w;
+        while left > 0 {
+            let q: *dram Byte = p;
+            let b = q.v;
+            p += 1;
+            if b >= 240 {
+                let q2: *dram Byte = p;
+                let c = q2.v;
+                p += 1;
+                var n = ((b & 15) << 4) + (c & 15) + 3;
+                if n <= s {
+                    s -= n;
+                } else {
+                    n -= s;
+                    s = 0;
+                    if n > left { n = left; }
+                    left -= n;
+                    let ink: *dram Word = colours + ((c >> 4) << 1);
+                    let v = ink.v;
+                    for i in 0..n {
+                        let d: *dram Word = to;
+                        d.v = v;
+                        to += 2;
+                    }
+                }
+            } else {
+                if s > 0 {
+                    s -= 1;
+                } else {
+                    let i1: *dram Word = colours + ((b >> 4) << 1);
+                    let d1: *dram Word = to;
+                    d1.v = i1.v;
+                    to += 2;
+                    left -= 1;
+                }
+                if s > 0 {
+                    s -= 1;
+                } else {
+                    if left > 0 {
+                        let i2: *dram Word = colours + ((b & 15) << 1);
+                        let d2: *dram Word = to;
+                        d2.v = i2.v;
+                        to += 2;
+                        left -= 1;
+                    }
+                }
+            }
+        }
+        line += 640;
+    }
+    return 0;
+}
+
+gpu fn man8(t: *dram u32) -> u32 {
+    var line = t[0];
+    var table: *dram u32 = t[1];
+    let base = t[2];
+    let colours = t[3];
+    let h = t[4];
+    let w = t[6];
+    for y in 0..h {
+        var p = base + table[0];
+        table += 4;
+        var to = line;
+        var left = w;
+        var s = t[5];
+        while left > 0 {
+            let q: *dram Byte = p;
+            var c = q.v;
+            var n: u32 = 1;
+            p += 1;
+            if c == 255 {
+                let q2: *dram Byte = p;
+                n = q2.v;
+                let q3: *dram Byte = p + 1;
+                c = q3.v;
+                p += 2;
+            }
+            if n <= s {
+                s -= n;
+            } else {
+                n -= s;
+                s = 0;
+                if n > left { n = left; }
+                left -= n;
+                let ink: *dram Word = colours + (c << 1);
+                let v = ink.v;
+                for i in 0..n {
+                    let d: *dram Word = to;
+                    d.v = v;
+                    to += 2;
+                }
+            }
+        }
+        line += 640;
+    }
+    return 0;
+}
+
+gpu fn pattern(to: *dram u32, table: *dram u32, lines: u32, n: u32) -> u32 {   // each line: two longs of the table, n times
+    var line = to;
+    var t = table;
+    for y in 0..lines {
+        let a = t[0];
+        let b = t[1];
+        var p = line;
+        for x in 0..n {
+            p[0] = a;
+            p[1] = b;
+            p += 8;
+        }
+        line += 640;
+        t += 8;
+    }
+    return 0;
+}
+
+gpu fn copy(to: *dram u32, from: *dram u32, n: u32) -> u32 {
+    blit_copy(to, from, n);
+    blit_wait();
+    return 0;
+}
+
+// the save chip of the cartridge (words of 16 bits)
+gpu fn ee_get(w: u32) -> u32 {
+    return eeprom_read(w);
+}
+
+gpu fn ee_put(w: u32, v: u32) -> u32 {
+    eeprom_write(w, v);
+    return 0;
+}
