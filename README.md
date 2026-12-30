@@ -10,9 +10,9 @@ One cartridge for the **Atari Jaguar** with a menu, three new games, and a launc
 
 The [demo video on YouTube](https://www.youtube.com/watch?v=qXMXomBpBqo) shows it all in 3 minutes and 24 seconds.
 
-- **JagSwarm**, a space shooter with waves, bosses, power-ups, and a captured ship to win back
+- **JagSwarm**, a space shooter with waves, bosses, power-ups, and a captured ship to win back ([its own page](https://github.com/dowdle/jagswarm))
 - **JagJongg**, mahjongg solitaire with 71 boards ([its own page](https://github.com/dowdle/jagjongg))
-- **JagJongg: Four Winds**, mahjong for four against three computer players, with lessons for beginners
+- **JagJongg: Four Winds**, mahjong for four against three computer players, with lessons for beginners ([its own page](https://github.com/dowdle/jagjongg-fourwinds))
 - The games on your card as cartridges with labels: choose one, it is loaded and starts
 - **Pause + Option**, held for 2 seconds, goes back to the menu, from the built-in games and from almost all others
 - Overlays for the number pad of seven games, and a viewer for manuals
