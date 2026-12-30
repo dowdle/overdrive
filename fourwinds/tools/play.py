@@ -53,22 +53,24 @@ results = []; seen = set()
 def once(n):
     if n not in seen: seen.add(n); shot(n)
 turns = 0; won = 0
+def choosing(): return num('mode') == 2 and not num('buttons') and num('hand_n') % 3 == 2 and text()[1].startswith('Throw a tile')      # mode is 2 a little earlier, before the hand is sorted and a kong or mahjong is asked about
 while len(results) < many and time.time() - began < float(os.environ.get('TIME', 50)):
     m = num('mode')
     if m == 5 and num('buttons') == 2:
         shot(f'result{len(results) + 1}'); results.append(text()); print('hand', len(results), 'over after', turns, 'turns', flush=True); key('b', 20); continue
     if m == 2 and not num('buttons'):
         run(12)
-        if num('mode') != 2 or num('buttons'): continue
+        if not choosing(): continue
         n, cur, adv = num('hand_n'), num('cur'), num('advised'); hand = list(mem('hand', 0, 16))[:n]; turns += 1
         once(f'turn{turns}') if turns in (1, 2, 5, 9, 14) else None
         to = random.randrange(n) if os.environ.get('DUMB') or adv not in hand else hand.index(adv)
-        while cur != to:
+        while cur != to and choosing() and num('hand_n') == n:
             key('right' if to > cur else 'left', 3); c = num('cur')
             for _ in range(20):
                 if c != cur: break
                 run(2); c = num('cur')
             cur = c
+        if cur != to: continue                                 # something else came up: look again
         for _ in range(12):
             if num('hand_n') == n and num('mode') == 2: run(1)
         key('b', 4)
