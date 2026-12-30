@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A robot plays build/fourwinds.j64 in jagrun; pictures go to build/shots. python3 tools/play.py lessons|hands [number] [seed]
-SET="0=1 3=1" changes settings by number (see main.c). Hands: it throws what the coach says (or, with DUMB=1, anything)."""
+SET="0=1 3=1" changes settings by number (see main.c). Hands: it throws what the coach says (or, with DUMB=1, anything).
+Exit 1 if fewer hands than asked for were finished in TIME seconds (200 for each hand if not given)."""
 import json, os, random, subprocess, sys, time
 from pathlib import Path
 P = Path(__file__).resolve().parent.parent; what = sys.argv[1]; many = int(sys.argv[2]) if len(sys.argv) > 2 else 3; seed = int(sys.argv[3]) if len(sys.argv) > 3 else 1
@@ -54,7 +55,8 @@ def once(n):
     if n not in seen: seen.add(n); shot(n)
 turns = 0; won = 0
 def choosing(): return num('mode') == 2 and not num('buttons') and num('hand_n') % 3 == 2 and text()[1].startswith('Throw a tile')      # mode is 2 a little earlier, before the hand is sorted and a kong or mahjong is asked about
-while len(results) < many and time.time() - began < float(os.environ.get('TIME', 50)):
+began = time.time(); limit = float(os.environ.get('TIME', 200 * many))       # the lessons before do not count
+while len(results) < many and time.time() - began < limit:
     m = num('mode')
     if m == 5 and num('buttons') == 2:
         shot(f'result{len(results) + 1}'); results.append(text()); print('hand', len(results), 'over after', turns, 'turns', flush=True); key('b', 20); continue
@@ -82,3 +84,4 @@ while len(results) < many and time.time() - began < float(os.environ.get('TIME',
     if m == 4 and turns in (6, 12): once(f'other{turns}')
 shot('last'); print(what, len(results), 'hands', turns, 'turns of mine,', fields, 'fields, slowest thinking', num('thinking'), 'fields; tiles', num('t', 0), text())
 do('quit')
+if len(results) < many: sys.exit(f'FAILED: {len(results)} of {many} hands finished in {limit:.0f} seconds')
